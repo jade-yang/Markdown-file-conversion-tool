@@ -12,9 +12,29 @@ Convert common office documents and files to Markdown.
 
 ## Install
 
+Requires **Python >= 3.11**.
+
+The repository ships two lockfiles:
+
+- `uv.lock` — full application lockfile resolved from `pyproject.toml` (includes the PyQt6 desktop GUI dependencies).
+- `requirements.lock` — hash-pinned lockfile for the web/server dependencies in `requirements.txt`, used by the Docker image.
+
+With [uv](https://docs.astral.sh/uv/) (recommended):
+
 ```bash
-pip install -e .
+uv sync --frozen
 ```
+
+Then run commands via `uv run` (e.g. `uv run mdconvert ...`) or activate `.venv`.
+
+Or with pip, install the hash-pinned dependencies and the project itself without re-resolving:
+
+```bash
+pip install --require-hashes --no-deps -r requirements.lock
+pip install --no-deps -e .
+```
+
+Both lockfiles were generated on Linux with Python 3.11; `requirements.lock` includes platform markers and hashes (`uv pip compile requirements.txt --generate-hashes --universal --python-version 3.11`).
 
 ---
 
@@ -109,14 +129,14 @@ A React + TypeScript + Vite + Tailwind CSS frontend is in the `web/` directory.
 ### Backend startup
 
 ```bash
-# Install Python dependencies first
-pip install -e .
+# Install locked Python dependencies first (see Install above)
+uv sync --frozen
 
 # Start the FastAPI server
-uvicorn markdown_converter.web_api:app --reload --port 8000
+uv run uvicorn markdown_converter.web_api:app --reload --port 8000
 
 # Or use the CLI entry point
-mdconvert-web
+uv run mdconvert-web
 ```
 
 The API will be available at `http://localhost:8000`.
@@ -314,7 +334,7 @@ https://md.906100.xyz/manifest.json
 
 ### Upload failing
 
-1. **Verify `python-multipart` is installed** — `pip install python-multipart`
+1. **Verify `python-multipart` is installed** — reinstall locked dependencies (`uv sync --frozen`, or `pip install --require-hashes --no-deps -r requirements.lock`)
 2. **Check file format** — only `.txt`, `.md`, `.docx`, `.xlsx`, `.pdf`, `.pptx` are supported
 3. **Check request** — frontend sends `FormData` with `files` field; check Network tab
 
@@ -326,7 +346,7 @@ https://md.906100.xyz/manifest.json
 
 ### Backend startup errors
 
-1. **Module not found** — run `pip install -e .` from project root
+1. **Module not found** — install the locked dependencies and the package from the project root (`uv sync --frozen`, or `pip install --require-hashes --no-deps -r requirements.lock` followed by `pip install --no-deps -e .`)
 2. **Port in use** — use `--port 8001` to change port
 3. **Import errors** — check that `src/markdown_converter/web_api.py` exists
 
